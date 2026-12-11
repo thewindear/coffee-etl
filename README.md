@@ -149,3 +149,18 @@ app.add(
   uv run ruff check
   uv run pyright
   ```
+
+---
+
+## Publishing to PyPI (GitHub Actions)
+
+仓库已配置 [.github/workflows/publish-pypi.yml](.github/workflows/publish-pypi.yml)，通过 **PyPI Trusted Publishing (OIDC)** 在 `pyproject.toml` 中的版本号尚未发布时自动运行测试、构建并发布到 PyPI：
+
+1. 前往 PyPI → **Account / Publishing**，添加 **Pending Publisher**（或项目的 Trusted Publisher）：
+   - **PyPI Project Name**: `coffee-etl`
+   - **Owner**: `thewindear`
+   - **Repository name**: `coffee-etl`
+   - **Workflow name**: `publish-pypi.yml`
+   - **Environment name**: `pypi`
+2. 在 GitHub 仓库 → **Settings → Environments** 新建名为 `pypi` 的 Environment。
+

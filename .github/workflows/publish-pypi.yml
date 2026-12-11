@@ -1,0 +1,96 @@
+name: CI & Publish to PyPI
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      should_publish: ${{ steps.pypi_check.outputs.should_publish }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install
+
+      - name: Install dependencies
+        run: uv sync --frozen --group dev
+
+      - name: Lint with ruff
+        run: uv run ruff check
+
+      - name: Type check with pyright
+        run: uv run pyright
+
+      - name: Run tests
+        run: uv run pytest -q
+
+      - name: Check if version already exists on PyPI
+        id: pypi_check
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import tomllib
+          import urllib.error
+          import urllib.request
+
+          with open("pyproject.toml", "rb") as f:
+              data = tomllib.load(f)
+          name = data["project"]["name"]
+          version = data["project"]["version"]
+          url = f"https://pypi.org/pypi/{name}/{version}/json"
+          exists = False
+          try:
+              with urllib.request.urlopen(url, timeout=10) as resp:
+                  exists = resp.status == 200
+          except urllib.error.HTTPError as exc:
+              if exc.code != 404:
+                  raise
+
+          should_publish = "false" if exists else "true"
+          print(f"PyPI {name}=={version} exists={exists}, should_publish={should_publish}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"should_publish={should_publish}\n")
+          EOF
+
+      - name: Build sdist and wheel
+        if: steps.pypi_check.outputs.should_publish == 'true'
+        run: |
+          uv build
+          uvx twine check dist/*
+
+      - name: Upload dist artifact
+        if: steps.pypi_check.outputs.should_publish == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: check
+    if: needs.check.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/coffee-etl
+    permissions:
+      id-token: write
+    steps:
+      - name: Download dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish package to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
