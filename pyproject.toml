@@ -1,0 +1,86 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "coffee-etl"
+version = "0.1.0"
+description = "Lightweight, high-concurrency async ETL framework for Python"
+readme = "docs/architecture.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.0",
+    "selectolax>=0.3",
+    "orjson>=3.10",
+    "charset-normalizer>=3.3",
+    "structlog>=24.0",
+]
+
+[project.scripts]
+coffee-etl = "coffee_etl.worker.cli:main"
+
+[project.optional-dependencies]
+worker = ["typer>=0.12"]
+stream = [
+    "ijson>=3.3",
+    "lxml>=5.0",
+]
+pg = [
+    "sqlalchemy[asyncio]>=2.0",
+    "asyncpg>=0.29",
+]
+mysql = [
+    "sqlalchemy[asyncio]>=2.0",
+    "asyncmy>=0.2.9",
+]
+sql = [
+    "sqlalchemy[asyncio]>=2.0",
+    "asyncpg>=0.29",
+    "asyncmy>=0.2.9",
+]
+kafka = ["aiokafka>=0.11"]
+redis = ["redis>=5.0"]
+http = ["httpx>=0.27"]
+oss = ["aioboto3>=13.0"]
+sources = [
+    "aiokafka>=0.11",
+    "redis>=5.0",
+    "httpx>=0.27",
+    "aioboto3>=13.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+    "pyright>=1.1.390",
+    "ijson>=3.3",
+    "lxml>=5.0",
+    "lxml-stubs>=0.5",
+    "sqlalchemy[asyncio]>=2.0",
+    "aiosqlite>=0.20",
+    "httpx>=0.27",
+    "typer>=0.12",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/coffee_etl"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
+
+[tool.pyright]
+pythonVersion = "3.11"
+typeCheckingMode = "strict"
+include = ["src", "tests"]
